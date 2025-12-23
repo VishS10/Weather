@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Weather App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+    body{
+        font-family: Arial;
+        background:#0d1117;
+        color:white;
+        margin:0;
+        padding:0;
+        display:flex;
+        justify-content:center;
+        align-items:flex-start;
+        min-height:100vh;
+    }
+
+    .container{
+        margin-top:20px;
+        background:#161b22;
+        padding:20px;
+        border-radius:10px;
+        width:95%;
+        max-width:1100px;
+        box-shadow:0 0 20px rgba(0,0,0,0.5);
+    }
+
+    h1{
+        text-align:center;
+        font-size:26px;
+        margin-top:5px;
+    }
+
+    /* ===== Input Section ===== */
+    .input-box{
+        display:flex;
+        gap:10px;
+        margin:20px 0;
+        flex-wrap:wrap;
+    }
+    input{
+        flex:1;
+        min-width:220px;
+        padding:12px;
+        border-radius:5px;
+        border:none;
+        outline:none;
+        font-size:16px;
+    }
+    button{
+        padding:12px 20px;
+        border:none;
+        border-radius:5px;
+        background:#238636;
+        color:white;
+        font-size:16px;
+        cursor:pointer;
+        min-width:130px;
+    }
+    button:hover{
+        background:#2da44e;
+    }
+
+    /* ===== GRID LAYOUT ===== */
+    #output{
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    /* Last card full width */
+    #output .section:last-child{
+        grid-column: span 2;
+    }
+
+    .section{
+        background:#0c1015;
+        padding:15px;
+        border-radius:8px;
+    }
+
+    .title{
+        font-size:18px;
+        font-weight:bold;
+        margin-bottom:8px;
+        color:#58a6ff;
+    }
+
+    pre{
+        background:#010409;
+        padding:15px;
+        border-radius:8px;
+        overflow-x:auto;
+        color:#a0ffa0;
+        font-size:13px;
+    }
+
+    /* ===== Mobile Responsive ===== */
+    @media(max-width: 900px){
+        h1{
+            font-size:22px;
+        }
+
+        #output{
+            grid-template-columns: 1fr;
+        }
+
+        #output .section:last-child{
+            grid-column: span 1;
+        }
+
+        .container{
+            padding:15px;
+        }
+    }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🌤 Weather App</h1>
+
+    <div class="input-box">
+        <input type="text" id="locationInput" placeholder="Enter city name (Example: London)">
+        <button onclick="getWeather()">Get Weather</button>
+    </div>
+
+    <div id="output"></div>
+</div>
+
+<script>
+
+async function getWeather(){
+    const location = document.getElementById("locationInput").value.trim();
+    const output = document.getElementById("output");
+
+    if(location === ""){
+        alert("Please enter a location");
+        return;
+    }
+
+    output.innerHTML = "<p>Loading...</p>";
+
+    const url = `http://api.weatherapi.com/v1/current.json?key=d660f39ea42742c0b7e85537252312&q=${location}&aqi=yes`;
+
+    try{
+        const response = await fetch(url);
+
+        if(!response.ok){
+            output.innerHTML = "<p style='color:red'>Invalid Location or API Error</p>";
+            return;
+        }
+
+        const data = await response.json();
+
+        let html = `
+        <div class="section">
+            <div class="title">📍 Location Details</div>
+            <p><b>City:</b> ${data.location.name}</p>
+            <p><b>Region:</b> ${data.location.region}</p>
+            <p><b>Country:</b> ${data.location.country}</p>
+            <p><b>Latitude:</b> ${data.location.lat}</p>
+            <p><b>Longitude:</b> ${data.location.lon}</p>
+            <p><b>Local Time:</b> ${data.location.localtime}</p>
+        </div>
+
+        <div class="section">
+            <div class="title">🌤 Current Weather</div>
+            <p><b>Temperature:</b> ${data.current.temp_c}°C / ${data.current.temp_f}°F</p>
+            <p><b>Condition:</b> ${data.current.condition.text}</p>
+            <p><b>Humidity:</b> ${data.current.humidity}%</p>
+            <p><b>Cloud:</b> ${data.current.cloud}%</p>
+            <p><b>Feels Like:</b> ${data.current.feelslike_c}°C</p>
+            <p><b>Wind:</b> ${data.current.wind_kph} kph (${data.current.wind_dir})</p>
+            <p><b>Pressure:</b> ${data.current.pressure_mb} mb</p>
+            <p><b>Visibility:</b> ${data.current.vis_km} km</p>
+            <p><b>UV Index:</b> ${data.current.uv}</p>
+        </div>
+        `;
+
+        if(data.current.air_quality){
+            html += `
+            <div class="section">
+                <div class="title">🏭 Air Quality</div>
+                <p><b>PM2.5:</b> ${data.current.air_quality["pm2_5"]}</p>
+                <p><b>PM10:</b> ${data.current.air_quality["pm10"]}</p>
+                <p><b>CO:</b> ${data.current.air_quality["co"]}</p>
+                <p><b>NO2:</b> ${data.current.air_quality["no2"]}</p>
+                <p><b>SO2:</b> ${data.current.air_quality["so2"]}</p>
+                <p><b>US EPA Index:</b> ${data.current.air_quality["us-epa-index"]}</p>
+                <p><b>UK DEFRA Index:</b> ${data.current.air_quality["gb-defra-index"]}</p>
+            </div>`;
+        }
+
+        html += `
+        <div class="section">
+            <div class="title">📦 Full API Response (All Details)</div>
+            <pre>${JSON.stringify(data, null, 4)}</pre>
+        </div>
+        `;
+
+        output.innerHTML = html;
+
+    }catch(error){
+        output.innerHTML = "<p style='color:red'>Something went wrong</p>";
+        console.error(error);
+    }
+}
+
+</script>
+
+</body>
+</html>
